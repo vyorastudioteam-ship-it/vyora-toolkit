@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a10">
+<meta name="description" content="워터마크 · 비율 리사이즈 · 압축·변환 · EXIF·모자이크 · URL 정리 · QR · PDF — 7가지 도구가 폰 안에서만 작동합니다.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VYORA Toolkit">
+<title>VYORA Toolkit — 7가지 로컬 도구</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#0a0a10; --ink:#f3f1ff; --muted:#9b98b4;
+    --acc1:#a06bff; --acc2:#ff6bab;
+    --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.09);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink); min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+    font-size:15px; line-height:1.45; -webkit-text-size-adjust:100%;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:
+      radial-gradient(60% 45% at 12% -6%, rgba(160,107,255,.30), transparent 70%),
+      radial-gradient(55% 40% at 92% 4%, rgba(255,107,171,.22), transparent 70%),
+      radial-gradient(60% 50% at 50% 108%, rgba(90,140,255,.16), transparent 70%);
+  }
+  .app{max-width:540px;margin:0 auto;padding:0 14px calc(38px + env(safe-area-inset-bottom))}
+  header{padding:20px 4px 6px}
+  .brand{display:flex;align-items:center;gap:11px}
+  .mark{
+    width:42px;height:42px;border-radius:13px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--acc1),var(--acc2));
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 10px 26px -12px var(--acc1); font-size:20px;
+  }
+  .brand h1{font-size:19px;margin:0;letter-spacing:-.3px}
+  .brand p{margin:1px 0 0;font-size:12px;color:var(--muted)}
+  .pillrow{display:flex;gap:6px;margin-top:11px;flex-wrap:wrap}
+  .badge{
+    display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:4px 9px;border-radius:999px;
+    background:rgba(120,255,190,.10);color:#8ef0c0;border:1px solid rgba(120,255,190,.22);font-weight:600;
+  }
+  .badge.violet{background:rgba(160,107,255,.13);color:#c9aeff;border-color:rgba(160,107,255,.3)}
+  nav.tabs{
+    position:sticky;top:0;z-index:30;display:flex;gap:7px;overflow-x:auto;padding:12px 0 10px;
+    margin:0 -14px; padding-left:14px; padding-right:14px;
+    background:linear-gradient(180deg,rgba(10,10,16,.97) 55%,rgba(10,10,16,.72) 85%,rgba(10,10,16,0));
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    scrollbar-width:none;
+  }
+  nav.tabs::-webkit-scrollbar{display:none}
+  .tab{
+    flex:0 0 auto; display:flex; align-items:center; gap:5px;
+    padding:9px 13px;border-radius:999px;border:1px solid var(--line);
+    background:rgba(255,255,255,.045); color:var(--muted);
+    font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer;
+    transition:transform .15s, background .2s, color .2s;
+  }
+  .tab .ico{font-size:13px}
+  .tab.on{
+    color:#fff;border-color:transparent;
+    background:linear-gradient(135deg,var(--acc1),var(--acc2));
+    box-shadow:0 8px 22px -10px var(--acc2);
+  }
+  .tab:active{transform:scale(.96)}
+  .view{display:none;animation:rise .28s cubic-bezier(.2,.8,.2,1)}
+  .view.on{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:20px;
+    padding:16px;margin-bottom:13px;
+    -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+    box-shadow:0 20px 50px -34px rgba(0,0,0,.9);
+  }
+  h2.title{font-size:17px;margin:0 0 4px;letter-spacing:-.2px;display:flex;align-items:center;gap:7px}
+  .desc{font-size:12.5px;color:var(--muted);line-height:1.55;margin:0 0 14px}
+  .drop{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    border:1.5px dashed rgba(255,255,255,.18);border-radius:15px;padding:24px 14px;text-align:center;
+    color:var(--muted);font-size:13px;background:rgba(255,255,255,.025);cursor:pointer;
+    transition:background .2s,border-color .2s;
+  }
+  .drop:active,.drop.hot{background:rgba(160,107,255,.10);border-color:rgba(160,107,255,.5)}
+  .drop b{color:var(--ink);font-size:13.5px}
+  .drop small{font-size:11px;color:var(--muted)}
+  .drop .ic{font-size:22px;line-height:1}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    padding:12px 16px;border-radius:13px;border:1px solid var(--line);
+    background:rgba(255,255,255,.07);color:var(--ink);
+    font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer;
+    transition:transform .12s,opacity .2s;
+  }
+  .btn:active{transform:scale(.975)}
+  .btn.primary{
+    background:linear-gradient(135deg,var(--acc1),var(--acc2));border-color:transparent;color:#fff;
+    box-shadow:0 10px 24px -12px var(--acc2);
+  }
+  .btn.block{width:100%}
+  .btn:disabled{opacity:.38;pointer-events:none}
+  .row{display:flex;align-items:center;gap:11px;margin:13px 0;font-size:12.5px;color:var(--muted)}
+  .row > label{flex:0 0 62px;font-weight:600}
+  .row.col{display:block}
+  .row.col > label{display:block;margin-bottom:8px}
+  .value{min-width:42px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;font-size:12.5px}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;flex:1;height:5px;border-radius:5px;
+    background:rgba(255,255,255,.16);outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+    background:#fff;border:none;box-shadow:0 0 0 4px rgba(160,107,255,.30),0 2px 6px rgba(0,0,0,.4);
+  }
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border:none;border-radius:50%;background:#fff}
+  input[type=text],textarea,select{
+    width:100%;background:rgba(0,0,0,.34);border:1px solid var(--line);color:var(--ink);
+    border-radius:12px;padding:11px 12px;font-size:14px;font-family:inherit;outline:none;
+    -webkit-appearance:none;appearance:none;
+  }
+  input[type=text]:focus,textarea:focus,select:focus{border-color:rgba(160,107,255,.65);background:rgba(0,0,0,.45)}
+  textarea{resize:vertical;min-height:92px;line-height:1.5}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{
+    flex:1 1 0;min-width:0;padding:10px 6px;border-radius:11px;border:1px solid var(--line);
+    background:rgba(255,255,255,.04);color:var(--muted);font-size:12px;font-weight:700;
+    font-family:inherit;cursor:pointer;white-space:nowrap;transition:all .18s;
+  }
+  .seg button.on{
+    color:#fff;background:rgba(160,107,255,.24);border-color:rgba(160,107,255,.65);
+    box-shadow:0 6px 16px -12px var(--acc1);
+  }
+  .seg button:active{transform:scale(.97)}
+  .thumbs{display:grid;gap:11px;margin-top:12px}
+  .plist{display:grid;gap:8px;margin-top:12px}
+  .pitem{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:13px;padding:7px 8px}
+  .pitem img{width:52px;height:52px;object-fit:cover;border-radius:9px;flex:0 0 auto;background:#000}
+  .pitem .nm{flex:1;min-width:0;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pitem .ops{display:flex;gap:5px;flex:0 0 auto}
+  .thumb{border-radius:15px;overflow:hidden;border:1px solid var(--line);background:#08080d}
+  .thumb canvas,.thumb img{display:block;width:100%;height:auto}
+  .thumb .bar{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:8px 11px;font-size:11.5px;color:var(--muted);background:rgba(255,255,255,.04);
+    border-top:1px solid var(--line);
+  }
+  .thumb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  .mini{
+    padding:6px 11px;font-size:11.5px;border-radius:9px;border:1px solid var(--line);
+    background:rgba(255,255,255,.09);color:var(--ink);font-weight:700;font-family:inherit;cursor:pointer;flex:0 0 auto;
+  }
+  .mini.on{background:rgba(160,107,255,.28);border-color:rgba(160,107,255,.6)}
+  .mini.del{color:#ff9dc4;border-color:rgba(255,95,158,.28);background:rgba(255,95,158,.10)}
+  .note{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:10px}
+  .note b{color:#d9cdfa}
+  .stat{display:flex;gap:8px;margin:12px 0 4px}
+  .stat > div{flex:1;min-width:0;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:13px;padding:10px}
+  .stat span{display:block;font-size:10.5px;color:var(--muted);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat b{font-size:13.5px;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+  .stat b.good{color:#8ef0c0}
+  .canvasWrap{border-radius:15px;overflow:hidden;border:1px solid var(--line);background:#000;margin-top:12px;touch-action:none}
+  .canvasWrap canvas{display:block;width:100%;height:auto}
+  .hint{font-size:11px;color:var(--muted);text-align:center;margin-top:7px}
+  ul.clean{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:9px}
+  ul.clean li{
+    background:rgba(0,0,0,.32);border:1px solid var(--line);border-radius:13px;padding:11px;
+  }
+  ul.clean .u{font-size:12.5px;word-break:break-all;line-height:1.5;color:#e9e4ff}
+  ul.clean .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+  .chip{display:inline-block;font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(255,95,158,.13);color:#ff9dc4;margin:4px 4px 0 0;font-weight:600}
+  .chip.ok{background:rgba(120,255,190,.12);color:#8ef0c0}
+  .qrbox{
+    margin:14px auto 4px; width:100%; max-width:280px; aspect-ratio:1; background:#fff;
+    border-radius:18px; padding:12px; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 16px 40px -24px #000;
+  }
+  .qrbox svg{display:block;width:100%;height:100%}
+  .qrbox p{color:#555;font-size:12px;text-align:center;margin:0;line-height:1.5}
+  .toast{
+    position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+    background:rgba(28,26,40,.96);border:1px solid rgba(255,255,255,.14);color:#fff;
+    padding:11px 18px;border-radius:999px;font-size:12.5px;font-weight:700;z-index:99;
+    opacity:0;pointer-events:none;transition:opacity .22s, transform .22s;
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);white-space:nowrap;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  footer{text-align:center;font-size:10.5px;color:#6f6c86;line-height:1.7;padding:14px 8px 4px}
+  .hidden{display:none!important}
+  @media (max-width:360px){ .row > label{flex-basis:54px} .seg button{font-size:11px;padding:9px 4px} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="mark">♪</div>
+      <div>
+        <h1>VYORA Toolkit</h1>
+        <p>VYORA · 7가지 로컬 도구</p>
+      </div>
+    </div>
+    <div class="pillrow">
+      <span class="badge">🔒 파일이 밖으로 나가지 않아요</span>
+      <span class="badge violet">✈️ 오프라인 작동</span>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-tab="wm"><span class="ico">🏷️</span>워터마크</button>
+    <button class="tab" data-tab="rs"><span class="ico">📐</span>비율</button>
+    <button class="tab" data-tab="cp"><span class="ico">🗜️</span>압축·변환</button>
+    <button class="tab" data-tab="ex"><span class="ico">🫥</span>EXIF·모자이크</button>
+    <button class="tab" data-tab="url"><span class="ico">🔗</span>URL 정리</button>
+    <button class="tab" data-tab="qr"><span class="ico">🔳</span>QR</button>
+    <button class="tab" data-tab="pdf"><span class="ico">📄</span>PDF</button>
+  </nav>
+
+  <!-- 1. 워터마크 -->
+  <section class="view on" id="v-wm">
+    <div class="card">
+      <h2 class="title">🏷️ © VYORA 워터마크</h2>
+      <p class="desc">여러 장을 한 번에 같은 워터마크로 저장합니다. 문구·위치·크기를 원하는 대로 맞추세요.</p>
+      <div class="drop" id="wmDrop">
+        <span class="ic">🖼️</span>
+        <b>사진 선택</b>
+        <small>여러 장 선택 가능 · JPG · PNG · WebP</small>
+      </div>
+      <input type="file" id="wmInput" accept="image/*" multiple class="hidden">
+
+      <div class="row"><label>문구</label><input type="text" id="wmText" value="© VYORA" maxlength="40" autocomplete="off"></div>
+      <div class="row col"><label>위치</label>
+        <div class="seg" id="wmPos">
+          <button data-v="br" class="on">우하단</button>
+          <button data-v="bl">좌하단</button>
+          <button data-v="center">중앙</button>
+        </div>
+      </div>
+      <div class="row"><label>크기</label><input type="range" id="wmSize" min="2" max="18" step="0.5" value="6"><b class="value" id="wmSizeV">6%</b></div>
+      <div class="row"><label>투명도</label><input type="range" id="wmOpacity" min="10" max="100" step="5" value="85"><b class="value" id="wmOpacityV">85%</b></div>
+      <div class="row"><label>여백</label><input type="range" id="wmMargin" min="0" max="12" step="0.5" value="4"><b class="value" id="wmMarginV">4%</b></div>
+
+      <div class="thumbs" id="wmList"></div>
+      <p class="note" id="wmEmpty">아직 사진이 없습니다. 위에서 사진을 골라 주세요.</p>
+      <button class="btn primary block hidden" id="wmAll" style="margin-top:12px">전체 다운로드</button>
+    </div>
+  </section>
+
+  <!-- 2. 비율 -->
+  <section class="view" id="v-rs">
+    <div class="card">
+      <h2 class="title">📐 비율 리사이즈</h2>
+      <p class="desc">유튜브·쇼츠·인스타 규격으로 잘라 담거나, 여백·블러 배경으로 채웁니다.</p>
+      <div class="drop" id="rsDrop">
+        <span class="ic">📷</span>
+        <b>이미지 선택</b>
+        <small>한 장씩 규격에 맞춥니다</small>
+      </div>
+      <input type="file" id="rsInput" accept="image/*" class="hidden">
+
+      <div class="row col"><label>비율</label>
+        <div class="seg" id="rsPreset">
+          <button data-v="16:9" class="on">16:9 유튜브</button>
+          <button data-v="9:16">9:16 쇼츠</button>
+          <button data-v="4:5">4:5 인스타</button>
+          <button data-v="1:1">1:1 정방형</button>
+        </div>
+      </div>
+      <div class="row col"><label>채우기</label>
+        <div class="seg" id="rsFit">
+          <button data-v="cover" class="on">자르기</button>
+          <button data-v="white">흰 여백</button>
+          <button data-v="black">검정 여백</button>
+          <button data-v="blur">블러 배경</button>
+        </div>
+      </div>
+
+      <div class="canvasWrap hidden" id="rsWrap"><canvas id="rsCanvas"></canvas></div>
+      <div class="stat hidden" id="rsStat">
+        <div><span>원본</span><b id="rsIn">–</b></div>
+        <div><span>결과</span><b id="rsOut">–</b></div>
+      </div>
+      <button class="btn primary block hidden" id="rsSave" style="margin-top:12px">이미지 저장</button>
+    </div>
+  </section>
+
+  <!-- 3. 압축 -->
+  <section class="view" id="v-cp">
+    <div class="card">
+      <h2 class="title">🗜️ 이미지 압축 &amp; 포맷 변환</h2>
+      <p class="desc">PNG · JPG · WebP로 바꾸고, 용량을 원본과 바로 비교해 보세요.</p>
+      <div class="drop" id="cpDrop">
+        <span class="ic">🗜️</span>
+        <b>이미지 선택</b>
+        <small>JPG · PNG · WebP · HEIC 등 브라우저가 읽는 파일</small>
+      </div>
+      <input type="file" id="cpInput" accept="image/*" class="hidden">
+
+      <div class="row col"><label>포맷</label>
+        <div class="seg" id="cpFmt">
+          <button data-v="jpeg" class="on">JPG</button>
+          <button data-v="png">PNG</button>
+          <button data-v="webp">WebP</button>
+        </div>
+      </div>
+      <div class="row"><label>품질</label><input type="range" id="cpQ" min="10" max="100" step="5" value="80"><b class="value" id="cpQV">80%</b></div>
+      <div class="row col"><label>최대 가로폭</label>
+        <div class="seg" id="cpMax">
+          <button data-v="0" class="on">원본</button>
+          <button data-v="2048">2048</button>
+          <button data-v="1440">1440</button>
+          <button data-v="1080">1080</button>
+        </div>
+      </div>
+
+      <div class="canvasWrap hidden" id="cpWrap"><canvas id="cpCanvas"></canvas></div>
+      <div class="stat hidden" id="cpStat">
+        <div><span>원본 용량</span><b id="cpIn">–</b></div>
+        <div><span>변환 후</span><b id="cpOut">–</b></div>
+        <div><span>절감</span><b id="cpCut" class="good">–</b></div>
+      </div>
+      <p class="note hidden" id="cpDim"></p>
+      <button class="btn primary block hidden" id="cpSave" style="margin-top:12px">변환 이미지 저장</button>
+    </div>
+  </section>
+
+  <!-- 4. EXIF -->
+  <section class="view" id="v-ex">
+    <div class="card">
+      <h2 class="title">🫥 EXIF 삭제 &amp; 손가락 모자이크</h2>
+      <p class="desc">저장하는 순간 GPS·기기 정보가 사라집니다. 지우고 싶은 곳은 손가락으로 문질러 모자이크하세요.</p>
+      <div class="drop" id="exDrop">
+        <span class="ic">🖼️</span>
+        <b>이미지 선택</b>
+        <small>JPG · PNG · WebP</small>
+      </div>
+      <input type="file" id="exInput" accept="image/*" class="hidden">
+
+      <div class="stat hidden" id="exStat">
+        <div><span>해상도</span><b id="exDim">–</b></div>
+        <div><span>원본 용량</span><b id="exSize">–</b></div>
+      </div>
+      <p class="note hidden" id="exMsg">📍 위치(GPS)·촬영 기기 등 메타데이터는 저장 시 100% 제거됩니다.</p>
+
+      <div class="row hidden" id="exBrushRow"><label>모자이크</label><input type="range" id="exBrush" min="10" max="90" step="1" value="34"><b class="value" id="exBrushV">34</b></div>
+      <div class="canvasWrap hidden" id="exWrap"><canvas id="exCanvas"></canvas></div>
+      <p class="hint hidden" id="exHint">손가락으로 문질러 모자이크 · 마우스도 됩니다</p>
+
+      <div class="seg hidden" id="exTools" style="margin-top:12px">
+        <button id="exUndo" style="flex:0 0 40%">↩ 되돌리기</button>
+        <button id="exSave" class="on" style="flex:1">정리된 이미지 저장</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. URL -->
+  <section class="view" id="v-url">
+    <div class="card">
+      <h2 class="title">🔗 URL 추적 꼬리표 제거</h2>
+      <p class="desc">공유 링크에 붙은 추적 파라미터를 떼고 깔끔한 주소만 남깁니다. 쿠팡 · 인스타 · 스레드 · 유튜브 · 네이버 모두.</p>
+      <textarea id="urlIn" placeholder="링크를 붙여넣으세요. 여러 줄도 한 번에 정리됩니다.&#10;예) https://www.instagram.com/reel/xxxx/?igsh=abc123" spellcheck="false"></textarea>
+      <div class="seg" style="margin-top:10px">
+        <button id="urlPaste" style="flex:1">📋 붙여넣기</button>
+        <button id="urlClear" style="flex:1">지우기</button>
+      </div>
+      <div id="urlOutWrap" class="hidden">
+        <div class="stat">
+          <div><span>링크</span><b id="urlCount">0개</b></div>
+          <div><span>제거한 꼬리표</span><b id="urlRemoved" class="good">0개</b></div>
+        </div>
+        <ul class="clean" id="urlOut"></ul>
+        <button class="btn block" id="urlCopyAll" style="margin-top:11px">전체 복사</button>
+      </div>
+      <p class="note" id="urlNote">제거 목록: <b>utm_*</b>, igsh, igshid, fbclid, gclid, si, ref, mcid, spm, trk 등 40여 종</p>
+    </div>
+  </section>
+
+  <!-- 6. QR -->
+  <section class="view" id="v-qr">
+    <div class="card">
+      <h2 class="title">🔳 만료 없는 QR 생성기</h2>
+      <p class="desc">폰 안에서 직접 만듭니다. 외부 서버로 보내지 않고, 링크가 만료되지도 않습니다.</p>
+      <textarea id="qrIn" placeholder="https://... 또는 문구" spellcheck="false" style="min-height:78px">https://www.youtube.com/@vyorasound</textarea>
+
+      <div class="row col" style="margin-top:12px"><label>오류 복원</label>
+        <div class="seg" id="qrEc">
+          <button data-v="L">L 낮음</button>
+          <button data-v="M" class="on">M 보통</button>
+          <button data-v="H">H 높음</button>
+        </div>
+      </div>
+      <div class="row col"><label>저장 크기</label>
+        <div class="seg" id="qrSizeSel">
+          <button data-v="512" class="on">512px</button>
+          <button data-v="1024">1024px</button>
+          <button data-v="2048">2048px</button>
+        </div>
+      </div>
+
+      <div class="qrbox" id="qrBox"></div>
+      <p class="hint" id="qrMeta"></p>
+      <div class="seg" style="margin-top:12px">
+        <button id="qrPng" class="on">🖼️ PNG 저장</button>
+        <button id="qrSvg">⤓ SVG 저장</button>
+      </div>
+      <p class="note">💡 QR은 한 번 만들면 영구적입니다. 인쇄·명함·쇼츠 화면에 그대로 쓰세요.</p>
+    </div>
+  </section>
+
+  <!-- 7. PDF -->
+  <section class="view" id="v-pdf">
+    <div class="card">
+      <h2 class="title">📄 이미지 → PDF 묶기</h2>
+      <p class="desc">여러 장을 순서대로 한 개의 PDF로 묶습니다. 인터넷 없이 폰에서 바로 만들어집니다.</p>
+      <div class="drop" id="pdfDrop">
+        <span class="ic">📚</span>
+        <b>이미지 여러 장 선택</b>
+        <small>고른 순서대로 PDF 페이지가 됩니다</small>
+      </div>
+      <input type="file" id="pdfInput" accept="image/*" multiple class="hidden">
+
+      <div class="plist" id="pdfList"></div>
+      <p class="note" id="pdfEmpty">아직 이미지가 없습니다.</p>
+
+      <div class="row col" style="margin-top:6px"><label>용지</label>
+        <div class="seg" id="pdfSize">
+          <button data-v="a4" class="on">A4 한 장에 맞춤</button>
+          <button data-v="orig">이미지 비율 그대로</button>
+        </div>
+      </div>
+      <button class="btn primary block" id="pdfMake" disabled>PDF 만들기</button>
+      <p class="note">순서는 ▲▼로 바꾸고, ✕로 뺄 수 있어요.</p>
+    </div>
+  </section>
+
+  <footer>
+    VYORA Studio · 7가지 로컬 도구<br>
+    모든 처리는 이 기기 안에서만 실행됩니다 · 사진과 링크는 어디에도 전송되지 않아요
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>/*! QR Code Generator for JavaScript — Copyright (c) 2009 Kazuhiko Arase — MIT License (http://www.d-project.com/) */
+/**
+ * Minified by jsDelivr using Terser v5.37.0.
+ * Original file: /npm/qrcode-generator@1.4.4/qrcode.js
+ *
+ * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ */
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,(function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1}))},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}((function(){return qrcode}));
+//# sourceMappingURL=/sm/26b4b0d0b1e283d6b3ec9857ac597d7a60c76ac17be1ef4c965f03086de426bb.map
+</script>
+<script>
+'use strict';
+/* ============ 공통 ============ */
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const fmtBytes = n => n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : n + ' B';
+const baseName = f => (f.name || 'image').replace(/\.[^.]+$/, '');
+const stamp = () => {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}`;
+};
+let toastTimer = null;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+}
+function loadImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); res(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이미지를 읽을 수 없습니다')); };
+    img.src = url;
+  });
+}
+const toBlob = (canvas, type, q) => new Promise(r => canvas.toBlob(r, type, q));
+function downloadBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+function downloadDataUrl(url, name) {
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => a.remove(), 1000);
+}
+async function copyText(t) {
+  try {
+    await navigator.clipboard.writeText(t);
+    toast('복사했어요 ✓');
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('복사했어요 ✓'); } catch (e2) { toast('복사가 안 됐어요'); }
+    ta.remove();
+  }
+}
+function segPick(container, value, onChange) {
+  $$('button', container).forEach(b => b.classList.toggle('on', b.dataset.v === value));
+  onChange && onChange(value);
+}
+
+/* ============ 탭 ============ */
+$$('.tab').forEach(t => t.addEventListener('click', () => {
+  $$('.tab').forEach(x => x.classList.toggle('on', x === t));
+  $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t.dataset.tab));
+  t.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}));
+
+/* ============ 1. 워터마크 ============ */
+const WM = { items: [], pos: 'br', text: '© VYORA', size: 6, opacity: 0.85, margin: 4 };
+
+function drawWatermark(canvas, img, preview) {
+  const sw = img.naturalWidth, sh = img.naturalHeight;
+  const cap = preview ? 900 : 6000;
+  const k = Math.min(1, cap / Math.max(sw, sh));
+  const w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k));
+  canvas.width = w; canvas.height = h;
+  const c = canvas.getContext('2d');
+  c.clearRect(0, 0, w, h);
+  c.drawImage(img, 0, 0, w, h);
+
+  const text = (WM.text || '').trim();
+  if (!text) return;
+  const fs = Math.max(9, w * (WM.size / 100));
+  const pad = w * (WM.margin / 100);
+  c.save();
+  c.globalAlpha = WM.opacity;
+  c.font = `700 ${fs}px -apple-system,"Noto Sans KR","Malgun Gothic",sans-serif`;
+  c.textBaseline = 'alphabetic';
+  const tw = c.measureText(text).width;
+  let x, y;
+  if (WM.pos === 'bl') { x = pad; y = h - pad; }
+  else if (WM.pos === 'center') { x = (w - tw) / 2; y = h / 2 + fs * 0.34; }
+  else { x = w - pad - tw; y = h - pad; }
+  c.shadowColor = 'rgba(0,0,0,.55)';
+  c.shadowBlur = Math.max(2, fs * 0.28);
+  c.shadowOffsetY = fs * 0.05;
+  c.fillStyle = '#ffffff';
+  c.fillText(text, x, y);
+  c.restore();
+}
+
+function renderWmList() {
+  const list = $('#wmList');
+  list.innerHTML = '';
+  $('#wmEmpty').classList.toggle('hidden', WM.items.length > 0);
+  $('#wmAll').classList.toggle('hidden', WM.items.length === 0);
+  WM.items.forEach((it, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'thumb';
+    const cv = document.createElement('canvas');
+    drawWatermark(cv, it.img, true);
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.innerHTML = `<span class="nm">${it.name}</span><button class="mini" data-i="${i}">저장</button>`;
+    wrap.appendChild(cv);
+    wrap.appendChild(bar);
+    list.appendChild(wrap);
+  });
+  $$('#wmList .mini').forEach(b => b.addEventListener('click', async () => {
+    const it = WM.items[+b.dataset.i];
+    const cv = document.createElement('canvas');
+    drawWatermark(cv, it.img, false);
+    const isPng = /png|webp/i.test(it.file.type || '');
+    const blob = await toBlob(cv, isPng ? 'image/png' : 'image/jpeg', 0.94);
+    if (!blob) { toast('저장 실패'); return; }
+    downloadBlob(blob, `${baseName(it.file)}_wm.${isPng ? (it.file.type.includes('webp') ? 'webp' : 'png') : 'jpg'}`);
+    toast('저장했어요 ✓');
+  }));
+}
+
+function redrawWmPreviews() {
+  if (!WM.items.length) return;
+  $$('#wmList canvas').forEach((cv, i) => drawWatermark(cv, WM.items[i].img, true));
+}
+
+$('#wmDrop').addEventListener('click', () => $('#wmInput').click());
+$('#wmInput').addEventListener('change', async e => {
+  const files = Array.from(e.target.files || []).filter(f => f.type.startsWith('image/'));
+  e.target.value = '';
+  if (!files.length) return;
+  toast(`${files.length}장 불러오는 중…`);
+  for (const f of files) {
+    try { WM.items.push({ file: f, name: f.name, img: await loadImage(f) }); } catch (err) { }
+  }
+  renderWmList();
+});
+$('#wmText').addEventListener('input', e => { WM.text = e.target.value; redrawWmPreviews(); });
+$('#wmPos').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  WM.pos = b.dataset.v; segPick($('#wmPos'), WM.pos); redrawWmPreviews();
+});
+['wmSize', 'wmOpacity', 'wmMargin'].forEach((id, idx) => {
+  const key = ['size', 'opacity', 'margin'][idx];
+  const el = $('#' + id);
+  el.addEventListener('input', () => {
+    const v = parseFloat(el.value);
+    WM[key] = key === 'opacity' ? v / 100 : v;
+    $('#' + id + 'V').textContent = key === 'opacity' ? v + '%' : v + '%';
+    redrawWmPreviews();
+  });
+});
+$('#wmAll').addEventListener('click', async (e) => {
+  const btn = e.currentTarget; btn.disabled = true;
+  const n = WM.items.length;
+  for (let i = 0; i < n; i++) {
+    const it = WM.items[i];
+    const cv = document.createElement('canvas');
+    drawWatermark(cv, it.img, false);
+    const isPng = /png|webp/i.test(it.file.type || '');
+    const blob = await toBlob(cv, isPng ? 'image/png' : 'image/jpeg', 0.94);
+    if (blob) downloadBlob(blob, `${baseName(it.file)}_wm.${isPng ? (it.file.type.includes('webp') ? 'webp' : 'png') : 'jpg'}`);
+    await new Promise(r => setTimeout(r, 450));
+  }
+  btn.disabled = false;
+  toast(`${n}장 저장 완료 ✓`);
+});
+
+/* ============ 2. 비율 리사이즈 ============ */
+const RS = { img: null, file: null, preset: '16:9', fit: 'cover' };
+const PRESETS = { '16:9': [1920, 1080], '9:16': [1080, 1920], '4:5': [1080, 1350], '1:1': [1080, 1080] };
+
+function drawRatio() {
+  if (!RS.img) return;
+  const [W, H] = PRESETS[RS.preset];
+  const cv = $('#rsCanvas'), c = cv.getContext('2d');
+  cv.width = W; cv.height = H;
+  const img = RS.img, iw = img.naturalWidth, ih = img.naturalHeight;
+
+  if (RS.fit === 'cover') {
+    const s = Math.max(W / iw, H / ih), dw = iw * s, dh = ih * s;
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  } else if (RS.fit === 'blur') {
+    const tw = Math.max(32, Math.round(W / 8)), th = Math.max(2, Math.round(tw * H / W));
+    const tmp = document.createElement('canvas'); tmp.width = tw; tmp.height = th;
+    const tc = tmp.getContext('2d');
+    const s = Math.max(tw / iw, th / ih) * 1.12, dw = iw * s, dh = ih * s;
+    tc.filter = 'blur(6px)';
+    tc.drawImage(img, (tw - dw) / 2, (th - dh) / 2, dw, dh);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(tmp, 0, 0, W, H);
+    c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(0, 0, W, H);
+    const s2 = Math.min(W / iw, H / ih), dw2 = iw * s2, dh2 = ih * s2;
+    c.drawImage(img, (W - dw2) / 2, (H - dh2) / 2, dw2, dh2);
+  } else {
+    c.fillStyle = RS.fit === 'white' ? '#ffffff' : '#000000';
+    c.fillRect(0, 0, W, H);
+    const s = Math.min(W / iw, H / ih), dw = iw * s, dh = ih * s;
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  }
+  $('#rsIn').textContent = `${iw}×${ih}`;
+  $('#rsOut').textContent = `${W}×${H}`;
+  $('#rsWrap').classList.remove('hidden');
+  $('#rsStat').classList.remove('hidden');
+  $('#rsSave').classList.remove('hidden');
+}
+$('#rsDrop').addEventListener('click', () => $('#rsInput').click());
+$('#rsInput').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try { RS.img = await loadImage(f); RS.file = f; drawRatio(); } catch (err) { toast('이미지를 읽을 수 없어요'); }
+});
+$('#rsPreset').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  RS.preset = b.dataset.v; segPick($('#rsPreset'), RS.preset); drawRatio();
+});
+$('#rsFit').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  RS.fit = b.dataset.v; segPick($('#rsFit'), RS.fit); drawRatio();
+});
+$('#rsSave').addEventListener('click', async () => {
+  const blob = await toBlob($('#rsCanvas'), 'image/jpeg', 0.94);
+  if (!blob) { toast('저장 실패'); return; }
+  downloadBlob(blob, `${baseName(RS.file || { name: 'image' })}_${RS.preset.replace(':', 'x')}.jpg`);
+  toast('저장했어요 ✓');
+});
+
+/* ============ 3. 압축·변환 ============ */
+const CP = { img: null, file: null, fmt: 'jpeg', q: 80, maxW: 0, blob: null };
+let cpTimer = null;
+
+async function runCompress() {
+  if (!CP.img) return;
+  const img = CP.img, iw = img.naturalWidth, ih = img.naturalHeight;
+  let w = iw, h = ih;
+  if (CP.maxW && iw > CP.maxW) { w = CP.maxW; h = Math.round(ih * CP.maxW / iw); }
+  const cv = $('#cpCanvas'), c = cv.getContext('2d');
+  cv.width = w; cv.height = h;
+  if (CP.fmt === 'jpeg') { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); }
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(img, 0, 0, w, h);
+
+  const type = 'image/' + CP.fmt;
+  const q = CP.fmt === 'png' ? undefined : CP.q / 100;
+  const blob = await toBlob(cv, type, q);
+  CP.blob = blob;
+  if (!blob) { $('#cpOut').textContent = '지원 안 함'; return; }
+
+  const inSize = CP.file.size;
+  $('#cpIn').textContent = fmtBytes(inSize);
+  $('#cpOut').textContent = fmtBytes(blob.size);
+  const cut = Math.round((1 - blob.size / inSize) * 100);
+  const cutEl = $('#cpCut');
+  cutEl.textContent = (cut >= 0 ? '↓ ' : '↑ ') + Math.abs(cut) + '%';
+  cutEl.classList.toggle('good', cut >= 0);
+  cutEl.style.color = cut >= 0 ? '#8ef0c0' : '#ffb0b0';
+  $('#cpDim').textContent = `해상도 ${iw}×${ih} → ${w}×${h} · 형식 ${CP.fmt.toUpperCase()}`;
+  $('#cpWrap').classList.remove('hidden');
+  $('#cpStat').classList.remove('hidden');
+  $('#cpDim').classList.remove('hidden');
+  $('#cpSave').classList.remove('hidden');
+}
+function scheduleCompress() { clearTimeout(cpTimer); cpTimer = setTimeout(runCompress, 220); }
+
+$('#cpDrop').addEventListener('click', () => $('#cpInput').click());
+$('#cpInput').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try { CP.img = await loadImage(f); CP.file = f; runCompress(); } catch (err) { toast('이미지를 읽을 수 없어요'); }
+});
+$('#cpFmt').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  CP.fmt = b.dataset.v; segPick($('#cpFmt'), CP.fmt);
+  $('#cpQ').closest('.row').style.opacity = CP.fmt === 'png' ? .35 : 1;
+  $('#cpQ').disabled = CP.fmt === 'png';
+  runCompress();
+});
+$('#cpQ').addEventListener('input', e => { CP.q = +e.target.value; $('#cpQV').textContent = CP.q + '%'; scheduleCompress(); });
+$('#cpMax').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  CP.maxW = +b.dataset.v; segPick($('#cpMax'), b.dataset.v); runCompress();
+});
+$('#cpSave').addEventListener('click', () => {
+  if (!CP.blob) return;
+  const ext = CP.fmt === 'jpeg' ? 'jpg' : CP.fmt;
+  downloadBlob(CP.blob, `${baseName(CP.file || { name: 'image' })}_${CP.fmt === 'jpeg' ? 'comp' : 'conv'}.${ext}`);
+  toast('저장했어요 ✓');
+});
+
+/* ============ 4. EXIF 삭제 & 모자이크 ============ */
+const EX = { img: null, file: null, brush: 34, drawing: false, stack: [], last: null, dirty: false, base: null };
+
+async function loadExifTool(f) {
+  EX.img = await loadImage(f); EX.file = f;
+  const iw = EX.img.naturalWidth, ih = EX.img.naturalHeight;
+  const cap = 1800;
+  const k = Math.min(1, cap / Math.max(iw, ih));
+  const cv = $('#exCanvas');
+  cv.width = Math.round(iw * k); cv.height = Math.round(ih * k);
+  const c = cv.getContext('2d', { willReadFrequently: true });
+  c.drawImage(EX.img, 0, 0, cv.width, cv.height);
+  const base = document.createElement('canvas');
+  base.width = cv.width; base.height = cv.height;
+  base.getContext('2d').drawImage(cv, 0, 0);
+  EX.base = base;
+  EX.stack = []; EX.dirty = false;
+  $('#exDim').textContent = `${iw}×${ih}`;
+  $('#exSize').textContent = fmtBytes(f.size);
+  ['#exStat', '#exMsg', '#exBrushRow', '#exWrap', '#exHint', '#exTools'].forEach(s => $(s).classList.remove('hidden'));
+  $('#exMsg').innerHTML = '📍 위치(GPS)·촬영 기기 등 메타데이터는 저장 시 <b>100% 제거</b>됩니다.';
+  toast('불러왔어요 · 손가락으로 문질러 보세요');
+}
+
+function exifPoint(e) {
+  const cv = $('#exCanvas'), r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) };
+}
+function pushUndo() {
+  const cv = $('#exCanvas');
+  try {
+    const ctx = cv.getContext('2d');
+    EX.stack.push(ctx.getImageData(0, 0, cv.width, cv.height));
+    if (EX.stack.length > 6) EX.stack.shift();
+  } catch (err) { }
+}
+function mosaicAt(x, y) {
+  const cv = $('#exCanvas'), c = cv.getContext('2d');
+  const r = EX.brush * 0.5 * (cv.width / Math.max(1, cv.clientWidth)) * 1.05;
+  const bs = Math.max(6, r / 3);
+  const x0 = Math.max(0, Math.floor((x - r) / bs) * bs);
+  const y0 = Math.max(0, Math.floor((y - r) / bs) * bs);
+  const x1 = Math.min(cv.width, Math.ceil((x + r) / bs) * bs);
+  const y1 = Math.min(cv.height, Math.ceil((y + r) / bs) * bs);
+  const w = Math.round(x1 - x0), h = Math.round(y1 - y0);
+  if (w < 2 || h < 2) return;
+  const cols = Math.max(1, Math.round(w / bs)), rows = Math.max(1, Math.round(h / bs));
+  const tmp = document.createElement('canvas');
+  tmp.width = cols; tmp.height = rows;
+  const tc = tmp.getContext('2d');
+  tc.imageSmoothingEnabled = true;
+  tc.drawImage(EX.base || cv, x0, y0, cols * bs, rows * bs, 0, 0, cols, rows);
+
+  c.imageSmoothingEnabled = false;
+  c.drawImage(tmp, 0, 0, cols, rows, x0, y0, cols * bs, rows * bs);
+  c.imageSmoothingEnabled = true;
+  EX.dirty = true;
+}
+
+$('#exDrop').addEventListener('click', () => $('#exInput').click());
+$('#exInput').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try { await loadExifTool(f); } catch (err) { toast('이미지를 읽을 수 없어요'); }
+});
+$('#exBrush').addEventListener('input', e => { EX.brush = +e.target.value; $('#exBrushV').textContent = EX.brush; });
+$('#exCanvas').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  pushUndo();
+  EX.drawing = true;
+  $('#exCanvas').setPointerCapture(e.pointerId);
+  const p = exifPoint(e); EX.last = p; mosaicAt(p.x, p.y);
+});
+$('#exCanvas').addEventListener('pointermove', e => {
+  if (!EX.drawing) return;
+  e.preventDefault();
+  const p = exifPoint(e), q = EX.last || p;
+  const dist = Math.hypot(p.x - q.x, p.y - q.y);
+  const cvEl = $('#exCanvas');
+  const step = Math.max(3, EX.brush * 0.5 * (cvEl.width / Math.max(1, cvEl.clientWidth)) * 0.7);
+  const n = Math.ceil(dist / step);
+  for (let i = 1; i <= n; i++) mosaicAt(q.x + (p.x - q.x) * i / n, q.y + (p.y - q.y) * i / n);
+  EX.last = p;
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('#exCanvas').addEventListener(ev, () => { EX.drawing = false; EX.last = null; }));
+$('#exUndo').addEventListener('click', () => {
+  const cv = $('#exCanvas');
+  const data = EX.stack.pop();
+  if (!data) { toast('되돌릴 게 없어요'); return; }
+  cv.getContext('2d').putImageData(data, 0, 0);
+  toast('한 단계 되돌렸어요');
+});
+$('#exSave').addEventListener('click', async () => {
+  const cv = $('#exCanvas');
+  const blob = await toBlob(cv, 'image/jpeg', 0.92);
+  if (!blob) { toast('저장 실패'); return; }
+  downloadBlob(blob, `${baseName(EX.file || { name: 'image' })}_clean.jpg`);
+  toast('메타데이터 없이 저장했어요 ✓');
+});
+
+/* ============ 5. URL 정리 ============ */
+const TRACK_PREFIX = ['utm_'];
+const TRACK_KEYS = new Set([
+  'igsh', 'igshid', 'fbclid', 'gclid', 'dclid', 'gclsrc', 'gbraid', 'wbraid', 'msclkid', 'yclid', 'twclid', 'ttclid',
+  'si', 'pp', 'ab_channel', 'feature', 'ref', 'ref_src', 'ref_url', 'referrer', 'refid',
+  'mcid', 'ncid', 'trk', 'trkcampaign', 'spm', 'scm', 'sc_cid', 'campaign', 'campaign_id', 'ad_id', 'adset_id',
+  'fb_action_ids', 'fb_action_types', 'fb_source', 'fb_ref',
+  '_ga', '_gl', '_hsenc', '_hsmi', 'vero_id', 'vero_conv', 'oly_anon_id', 'oly_enc_id', 'wickedid', 'epik',
+  's_kwcid', 'keyword', 'matchtype', 'network', 'device', 'placement', 'creative',
+  'src', 'spec', 'addtag', 'ctag', 'afcext', 'afc', 'source', 'share', 'share_id', 'shareid', 'shared',
+  'nablog', 'n_media', 'n_query', 'n_rank', 'n_ad_group', 'n_ad', 'n_keyword', 'n_match', 'n_campaign',
+  'n_network', 'n_keyword_id', 'n_ad_group_id', 'n_campaign_id', 'n_ad_id', 'n_site_url', 'n_keyword_match',
+  'iscopy', 'from', 'fromrss', 'clicktime', 'trackingcode'
+]);
+
+function cleanUrl(raw) {
+  let u;
+  try { u = new URL(raw); } catch (e) { return null; }
+  const removed = [];
+  const params = Array.from(u.searchParams.keys());
+  params.forEach(k => {
+    const low = k.toLowerCase();
+    const isTrack = TRACK_PREFIX.some(p => low.startsWith(p)) || TRACK_KEYS.has(low);
+    if (isTrack) { u.searchParams.delete(k); removed.push(k); }
+  });
+  // 해시에 붙은 추적값 정리 (예: #utm_source=...)
+  if (u.hash && /utm_|igsh|fbclid/i.test(u.hash)) {
+    const h = u.hash.slice(1);
+    const cleaned = h.split('&').filter(p => !/^(utm_|igsh|fbclid)/i.test(p)).join('&');
+    u.hash = cleaned ? '#' + cleaned : '';
+  }
+  let out = u.toString();
+  out = out.replace(/\?$/, '').replace(/&$/, '');
+  return { url: out, removed, host: u.hostname };
+}
+
+function renderUrlClean() {
+  const raw = $('#urlIn').value;
+  const found = raw.match(/https?:\/\/[^\s<>"'()]+/gi) || [];
+  const out = $('#urlOut');
+  out.innerHTML = '';
+  if (!found.length) {
+    $('#urlOutWrap').classList.add('hidden');
+    $('#urlNote').classList.remove('hidden');
+    return;
+  }
+  let removedTotal = 0, okCount = 0;
+  found.forEach(link => {
+    const res = cleanUrl(link);
+    const li = document.createElement('li');
+    if (!res) {
+      li.innerHTML = `<div class="u">${link}</div><div class="foot"><span class="chip">주소 형식이 아니에요</span></div>`;
+      out.appendChild(li);
+      return;
+    }
+    okCount++;
+    removedTotal += res.removed.length;
+    const chips = res.removed.length
+      ? res.removed.map(k => `<span class="chip">${k}</span>`).join('')
+      : '<span class="chip ok">깨끗한 링크</span>';
+    li.innerHTML = `<div class="u">${res.url}</div><div class="foot"><div>${chips}</div><button class="mini">복사</button></div>`;
+    li.querySelector('.mini').addEventListener('click', () => copyText(res.url));
+    out.appendChild(li);
+  });
+  $('#urlCount').textContent = okCount + '개';
+  $('#urlRemoved').textContent = removedTotal + '개';
+  $('#urlOutWrap').classList.remove('hidden');
+  $('#urlNote').classList.add('hidden');
+}
+$('#urlIn').addEventListener('input', renderUrlClean);
+$('#urlClear').addEventListener('click', () => { $('#urlIn').value = ''; renderUrlClean(); });
+$('#urlPaste').addEventListener('click', async () => {
+  try {
+    const t = await navigator.clipboard.readText();
+    $('#urlIn').value = ($('#urlIn').value ? $('#urlIn').value + '\n' : '') + t;
+    renderUrlClean();
+    toast('붙여넣었어요');
+  } catch (e) { toast('붙여넣기는 길게 눌러 주세요'); $('#urlIn').focus(); }
+});
+$('#urlCopyAll').addEventListener('click', () => {
+  const links = $$('#urlOut .u').map(e => e.textContent).join('\n');
+  if (links) copyText(links);
+});
+
+/* ============ 6. QR ============ */
+const QR = { ec: 'M', size: 512, model: null, svg: '' };
+
+function makeQr(text) {
+  const qr = qrcode(0, QR.ec);
+  qr.addData(text, 'Byte');
+  qr.make();
+  return qr;
+}
+function qrSvgString(qr, px) {
+  const n = qr.getModuleCount(), quiet = 4, cells = n + quiet * 2;
+  const cell = px / cells;
+  let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    if (qr.isDark(r, c)) d += `M${((c + quiet) * cell).toFixed(2)} ${((r + quiet) * cell).toFixed(2)}h${cell.toFixed(2)}v${cell.toFixed(2)}h-${cell.toFixed(2)}z`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 ${px} ${px}" shape-rendering="crispEdges"><rect width="${px}" height="${px}" fill="#ffffff"/><path d="${d}" fill="#000000"/></svg>`;
+}
+function renderQr() {
+  const box = $('#qrBox');
+  const text = $('#qrIn').value.trim() || ' ';
+  try {
+    const qr = makeQr(text);
+    QR.model = qr;
+    const preview = 320;
+    QR.svg = qrSvgString(qr, QR.size);
+    const n = qr.getModuleCount();
+    box.innerHTML = qrSvgString(qr, preview);
+    $('#qrMeta').textContent = `버전 ${qr.getModuleCount() > 0 ? (n - 17) / 4 : '-'} · ${n}×${n} 모듈 · ${text.length}자`;
+  } catch (e) {
+    QR.model = null;
+    box.innerHTML = '<p>내용이 너무 깁니다.<br>조금 줄이거나 오류 복원 단계를 L로 낮춰 보세요.</p>';
+    $('#qrMeta').textContent = '';
+  }
+}
+$('#qrIn').addEventListener('input', () => { clearTimeout(QR.t); QR.t = setTimeout(renderQr, 200); });
+$('#qrEc').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  QR.ec = b.dataset.v; segPick($('#qrEc'), QR.ec); renderQr();
+});
+$('#qrSizeSel').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  QR.size = +b.dataset.v; segPick($('#qrSizeSel'), b.dataset.v); renderQr();
+});
+$('#qrPng').addEventListener('click', () => {
+  if (!QR.model) { toast('먼저 내용을 입력하세요'); return; }
+  const qr = QR.model, n = qr.getModuleCount(), quiet = 4, cells = n + quiet * 2;
+  const cell = Math.floor(2048 / cells);
+  const px = cell * cells;
+  const cv = document.createElement('canvas');
+  cv.width = px; cv.height = px;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, px, px);
+  c.fillStyle = '#000000';
+  for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) {
+    if (qr.isDark(r, col)) c.fillRect((col + quiet) * cell, (r + quiet) * cell, cell, cell);
+  }
+  cv.toBlob(b => {
+    if (!b) { toast('저장 실패'); return; }
+    downloadBlob(b, `VYORA_QR_${QR.size}px_${stamp()}.png`);
+    toast('QR 저장 완료 ✓');
+  }, 'image/png');
+});
+$('#qrSvg').addEventListener('click', () => {
+  if (!QR.model) return;
+  const blob = new Blob([QR.svg], { type: 'image/svg+xml' });
+  downloadBlob(blob, `VYORA_QR_${stamp()}.svg`);
+  toast('SVG 저장 완료 ✓');
+});
+
+/* ============ 7. PDF ============ */
+const PDF = { items: [], size: 'a4' };
+
+function renderPdfList() {
+  const list = $('#pdfList');
+  list.innerHTML = '';
+  $('#pdfEmpty').classList.toggle('hidden', PDF.items.length > 0);
+  $('#pdfMake').disabled = PDF.items.length === 0;
+  PDF.items.forEach((it, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'pitem';
+    const img = document.createElement('img');
+    img.src = it.url; img.alt = it.name;
+    const nm = document.createElement('span');
+    nm.className = 'nm';
+    nm.textContent = `${i + 1}. ${it.name}`;
+    const ops = document.createElement('span');
+    ops.className = 'ops';
+    ops.innerHTML = `<button class="mini" data-act="up" data-i="${i}">▲</button>
+        <button class="mini" data-act="down" data-i="${i}">▼</button>
+        <button class="mini del" data-act="del" data-i="${i}">✕</button>`;
+    wrap.appendChild(img); wrap.appendChild(nm); wrap.appendChild(ops);
+    list.appendChild(wrap);
+  });
+  $$('#pdfList .mini').forEach(b => b.addEventListener('click', () => {
+    const i = +b.dataset.i, act = b.dataset.act;
+    if (act === 'up' && i > 0) [PDF.items[i - 1], PDF.items[i]] = [PDF.items[i], PDF.items[i - 1]];
+    if (act === 'down' && i < PDF.items.length - 1) [PDF.items[i + 1], PDF.items[i]] = [PDF.items[i], PDF.items[i + 1]];
+    if (act === 'del') PDF.items.splice(i, 1);
+    renderPdfList();
+  }));
+}
+$('#pdfDrop').addEventListener('click', () => $('#pdfInput').click());
+$('#pdfInput').addEventListener('change', async e => {
+  const files = Array.from(e.target.files || []).filter(f => f.type.startsWith('image/'));
+  e.target.value = '';
+  if (!files.length) return;
+  for (const f of files) {
+    try {
+      const img = await loadImage(f);
+      PDF.items.push({ file: f, name: f.name, img, url: URL.createObjectURL(f) });
+    } catch (err) { }
+  }
+  renderPdfList();
+  toast(`${files.length}장 추가 · 총 ${PDF.items.length}장`);
+});
+$('#pdfSize').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  PDF.size = b.dataset.v; segPick($('#pdfSize'), b.dataset.v);
+});
+
+function buildPdf(pages, mode) {
+  const enc = new TextEncoder();
+  const chunks = []; let pos = 0;
+  const add = x => { const b = (typeof x === 'string') ? enc.encode(x) : x; chunks.push(b); pos += b.length; };
+  const f = n => { const v = Math.round(n * 100) / 100; return String(v); };
+  const offsets = {};
+  const total = 2 + pages.length * 3;
+
+  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  offsets[1] = pos;
+  add('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  const kids = pages.map((p, i) => `${3 + i * 3} 0 R`).join(' ');
+  offsets[2] = pos;
+  add(`2 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>\nendobj\n`);
+
+  pages.forEach((p, i) => {
+    const pn = 3 + i * 3, cn = pn + 1, imn = pn + 2;
+    let pw, ph, dw, dh, x, y;
+    if (mode === 'a4') {
+      pw = 595.28; ph = 841.89;
+      const m = 18;
+      const sc = Math.min((pw - 2 * m) / p.w, (ph - 2 * m) / p.h);
+      dw = p.w * sc; dh = p.h * sc;
+      x = (pw - dw) / 2; y = (ph - dh) / 2;
+    } else {
+      pw = p.w * 0.75; ph = p.h * 0.75;
+      dw = pw; dh = ph; x = 0; y = 0;
+    }
+    offsets[pn] = pos;
+    add(`${pn} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(pw)} ${f(ph)}] /Resources << /XObject << /Im0 ${imn} 0 R >> >> /Contents ${cn} 0 R >>\nendobj\n`);
+    const content = `q\n${f(dw)} 0 0 ${f(dh)} ${f(x)} ${f(y)} cm\n/Im0 Do\nQ\n`;
+    offsets[cn] = pos;
+    add(`${cn} 0 obj\n<< /Length ${enc.encode(content).length} >>\nstream\n${content}endstream\nendobj\n`);
+    offsets[imn] = pos;
+    add(`${imn} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpeg.length} >>\nstream\n`);
+    add(p.jpeg);
+    add('\nendstream\nendobj\n');
+  });
+
+  const xref = pos;
+  add(`xref\n0 ${total + 1}\n0000000000 65535 f \n`);
+  for (let i = 1; i <= total; i++) add(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+  add(`trailer\n<< /Size ${total + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(chunks, { type: 'application/pdf' });
+}
+
+$('#pdfMake').addEventListener('click', async e => {
+  const btn = e.currentTarget;
+  if (!PDF.items.length) return;
+  btn.disabled = true; btn.textContent = '만드는 중…';
+  try {
+    const pages = [];
+    for (const it of PDF.items) {
+      const iw = it.img.naturalWidth, ih = it.img.naturalHeight;
+      const cap = 2200;
+      const k = Math.min(1, cap / Math.max(iw, ih));
+      const w = Math.max(1, Math.round(iw * k)), h = Math.max(1, Math.round(ih * k));
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const c = cv.getContext('2d');
+      c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(it.img, 0, 0, w, h);
+      const blob = await toBlob(cv, 'image/jpeg', 0.9);
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      pages.push({ jpeg: buf, w, h });
+    }
+    const pdf = buildPdf(pages, PDF.size);
+    downloadBlob(pdf, `VYORA_${stamp()}_${pages.length}p.pdf`);
+    toast(`PDF 완성 · ${pages.length}페이지 ✓`);
+  } catch (err) {
+    console.error(err);
+    toast('PDF 생성에 실패했어요');
+  } finally {
+    btn.disabled = false; btn.textContent = 'PDF 만들기';
+  }
+});
+
+/* ============ 시작 ============ */
+renderQr();
+renderUrlClean();
+
+</script>
+</body>
+</html>
